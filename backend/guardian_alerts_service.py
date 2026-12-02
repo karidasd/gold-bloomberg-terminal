@@ -1,3 +1,5 @@
+import os
+import threading
 import time
 from typing import Any, Dict, List
 
@@ -5,10 +7,14 @@ import httpx
 
 
 class GuardianAlertsService:
-    """Auto Risk Guardian (DD / Profit Target / News Lockout), Price Alerts, and CFTC COT Gold Positioning."""
+    """Auto Risk Guardian (DD / Profit Target / News Lockout), Price Alerts, Telegram Push, and CFTC COT Gold Positioning."""
 
     def __init__(self, config: Dict[str, Any]):
         risk_cfg = config.get("risk", {})
+        tg_cfg = config.get("telegram", {})
+        self.tg_enabled = bool(tg_cfg.get("enabled", False)) or bool(os.environ.get("TELEGRAM_BOT_TOKEN"))
+        self.tg_token = os.environ.get("TELEGRAM_BOT_TOKEN") or tg_cfg.get("bot_token", "")
+        self.tg_chat_id = os.environ.get("TELEGRAM_CHAT_ID") or tg_cfg.get("chat_id", "")
         self.guardian: Dict[str, Any] = {
             "armed": False,
             "max_daily_dd_pct": float(risk_cfg.get("daily_max_drawdown_pct", 3.0)),
@@ -149,7 +155,20 @@ class GuardianAlertsService:
         if self._triggered_queue:
             fired.extend(self._triggered_queue)
             self._triggered_queue.clear()
+        if fired and self.tg_enabled and self.tg_token and self.tg_chat_id:
+            for item in fired:
+                self._send_telegram_async(f"⚡ GOLD // TERMINAL\n{item['message']}")
         return fired
+
+    def _send_telegram_async(self, text: str) -> None:
+        def _post() -> None:
+            try:
+                url = f"https://api.telegram.org/bot{self.tg_token}/sendMessage"
+                with httpx.Client(timeout=4.0) as client:
+                    client.post(url, json={"chat_id": self.tg_chat_id, "text": text})
+            except Exception:
+                pass
+        threading.Thread(target=_post, daemon=True).start()
 
     # ---------- CFTC COT GOLD ----------
 

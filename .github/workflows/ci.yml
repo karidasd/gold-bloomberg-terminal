@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile & smoke-test backend
+        run: |
+          python -m py_compile backend/*.py
+          python -c "from backend import app; assert app.mt5_service.data_source == 'PUBLIC'; print('BACKEND_CI_OK')"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax check frontend JS
+        run: |
+          node --check frontend/js/chart.js
+          node --check frontend/js/panels.js
+          node --check frontend/js/app.js
+          echo "FRONTEND_CI_OK"

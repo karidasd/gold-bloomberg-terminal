@@ -15,6 +15,11 @@
   <a href="https://github.com/karidasd/gold-bloomberg-terminal/network/members">
     <img src="https://img.shields.io/github/forks/karidasd/gold-bloomberg-terminal?style=for-the-badge&color=00d4ff&labelColor=0b0f15" alt="GitHub Forks" />
   </a>
+  <a href="https://github.com/karidasd/gold-bloomberg-terminal/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/karidasd/gold-bloomberg-terminal/ci.yml?style=for-the-badge&label=CI&labelColor=0b0f15" alt="CI Status" />
+  </a>
+  <img src="https://img.shields.io/badge/License-MIT-00e676?style=for-the-badge&labelColor=0b0f15" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Docker-Ready-00d4ff?style=for-the-badge&labelColor=0b0f15" alt="Docker Ready" />
   <img src="https://img.shields.io/badge/Asset-XAUUSD%20%2F%20Gold-ff9f1c?style=for-the-badge&labelColor=0b0f15" alt="XAUUSD" />
   <img src="https://img.shields.io/badge/Stack-FastAPI%20%2B%20WebSockets-00e676?style=for-the-badge&labelColor=0b0f15" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Feed-Standalone%20%2F%20Cloud%20%2F%20MT5-c084fc?style=for-the-badge&labelColor=0b0f15" alt="Standalone" />
@@ -138,6 +143,21 @@ Open **[http://127.0.0.1:8095](http://127.0.0.1:8095)** *(on Windows, you can si
 2. Click **`+ ADD BOT`**.
 3. Enter your bot's **Name**, **Strategy**, and path to any **`.py`**, **`.bat`**, **`.cmd`**, or **`.exe`** file.
 4. Your personal bot list is saved locally in `bots_user.json` (gitignored).
+
+### 🐳 Optional: Run with Docker (1 Command)
+```bash
+docker compose up --build
+```
+
+### 📲 Optional: Telegram Push Alerts
+Enable instant mobile alerts for Price Alerts & Risk Guardian triggers via `config.json` (or env vars `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID`):
+```json
+"telegram": {
+  "enabled": true,
+  "bot_token": "YOUR_BOT_TOKEN",
+  "chat_id": "YOUR_CHAT_ID"
+}
+```
 
 ### 🔌 Optional: Connect Local MetaTrader 5 (Windows)
 By default, `config.json` uses `"data_source": "PUBLIC"` (100% standalone live Gold feed + `$100,000` paper account). To connect your own Windows MetaTrader 5 broker account instead, edit `config.json`:
