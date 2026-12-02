@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOLD // BLOOMBERG TERMINAL v2 (XAUUSD)</title>
+  <link rel="stylesheet" href="/css/terminal.css" />
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- TOP BLOOMBERG HEADER & <GO> COMMAND BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-accent">GOLD</span><span class="brand-sep">//</span><span class="brand-name">TERMINAL</span>
+      <span class="brand-sub">v3</span>
+    </div>
+
+    <div class="cmd-wrap">
+      <span class="cmd-prompt">&gt;</span>
+      <input
+        id="cmdInput"
+        type="text"
+        placeholder="CMD (M1..D1, MACRO, CAL, NEWS, JOURNAL, ALERTS, BOTS, EXPAND, HELP)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="cmdGoBtn" class="btn-go">&lt;GO&gt;</button>
+    </div>
+
+    <div class="status-cluster">
+      <div id="sessionPill" class="pill pill-cyan">SESS: --</div>
+      <div id="lockoutPill" class="pill pill-green">NEWS: CLEAR</div>
+      <div id="mt5Pill" class="pill pill-amber">MT5: --</div>
+      <div id="wsPill" class="pill pill-red">WS: OFF</div>
+      <div class="clock-box">
+        <span class="clock-lbl">UTC</span>
+        <span id="utcClock">--:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE CROSS-ASSET TICKER STRIP -->
+  <section class="ticker-strip" id="tickerStrip">
+    <div class="ticker-item primary" id="tk-XAUUSD">
+      <span class="tk-sym">XAUUSD</span>
+      <span class="tk-price" id="tkXauPrice">----.--</span>
+      <span class="tk-chg" id="tkXauChg">+0.00%</span>
+      <span class="tk-meta" id="tkXauSpread">SPR --</span>
+    </div>
+    <div class="ticker-item" id="tk-DXY"><span class="tk-sym">DXY</span><span class="tk-price">--</span><span class="tk-chg">--</span></div>
+    <div class="ticker-item" id="tk-US10Y"><span class="tk-sym">US10Y</span><span class="tk-price">--</span><span class="tk-chg">--</span></div>
+    <div class="ticker-item" id="tk-XAGUSD"><span class="tk-sym">XAGUSD</span><span class="tk-price">--</span><span class="tk-chg">--</span></div>
+    <div class="ticker-item" id="tk-RATIO"><span class="tk-sym">XAU/XAG</span><span class="tk-price" id="tkRatioPrice">--</span></div>
+    <div class="ticker-item" id="tk-SPX"><span class="tk-sym">SPX</span><span class="tk-price">--</span><span class="tk-chg">--</span></div>
+    <div class="ticker-item" id="tk-VIX"><span class="tk-sym">VIX</span><span class="tk-price">--</span><span class="tk-chg">--</span></div>
+  </section>
+
+  <!-- MAIN BLOOMBERG MULTI-PANE GRID -->
+  <main class="terminal-grid" id="terminalGrid">
+    <!-- PANE 1: XAUUSD CHART & MICROSTRUCTURE -->
+    <section class="panel panel-chart" id="panelChart">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">1</span>
+          <span id="chartSymbolTitle">XAUUSD</span>
+          <span id="killzoneBadge" class="badge badge-neutral hidden">KZ</span>
+          <span id="spreadSpikeBadge" class="badge badge-bear hidden">SPREAD SPIKE</span>
+        </div>
+        <div class="chart-controls">
+          <div class="tf-group" id="tfGroup">
+            <button data-tf="M1">M1</button>
+            <button data-tf="M5">M5</button>
+            <button data-tf="M15" class="active">M15</button>
+            <button data-tf="M30">M30</button>
+            <button data-tf="H1">H1</button>
+            <button data-tf="H4">H4</button>
+            <button data-tf="D1">D1</button>
+          </div>
+          <div class="overlay-group">
+            <button id="togVwap" class="tog active" title="Toggle Session VWAP">VWAP</button>
+            <button id="togPdh" class="tog active" title="Toggle PDH/PDL & PWH/PWL">PD/W</button>
+            <button id="togAsia" class="tog active" title="Toggle Asian Session Range">ASIA</button>
+            <button id="togPoc" class="tog active" title="Toggle Session Volume Profile POC/VAH/VAL">POC</button>
+            <button id="togFvg" class="tog active" title="Toggle FVG & Liquidity Sweep Markers">FVG</button>
+            <button id="togPos" class="tog active" title="Toggle Open Position & Pending Lines">POS</button>
+            <button id="btnExpandChart" class="tog" title="Fullscreen Chart (ESC to exit)">⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MICROSTRUCTURE + MTF BIAS STRIP -->
+      <div class="micro-bar">
+        <div class="micro-stat"><span class="lbl">BID/ASK</span><span id="msBidAsk">-- / --</span></div>
+        <div class="micro-stat"><span class="lbl">VWAP</span><span id="msVwap" class="cyan">--</span></div>
+        <div class="micro-stat"><span class="lbl">ATR</span><span id="msAtr">--</span></div>
+        <div class="micro-stat"><span class="lbl">RSI</span><span id="msRsi">--</span></div>
+        <div class="micro-stat"><span class="lbl">BIAS</span><span id="msTrend">--</span></div>
+        <div class="micro-stat"><span class="lbl">VOL</span><span id="msVol">--</span></div>
+        <div class="micro-stat adr-box">
+          <span class="lbl">ADR</span>
+          <div class="adr-bar-bg"><div id="adrBarFill" class="adr-bar-fill"></div></div>
+          <span id="msAdr">--%</span>
+        </div>
+      </div>
+
+      <!-- MTF BIAS MATRIX + REAL-TIME TICK PRESSURE TAPE -->
+      <div class="mtf-bar">
+        <span class="lbl">MTF:</span>
+        <div id="mtfPills" class="mtf-pills"></div>
+        <span id="mtfConsensus" class="badge badge-neutral">--</span>
+
+        <div class="tape-wrap" title="60s Live Buy vs Sell Tick Pressure & Velocity">
+          <span class="lbl">TAPE:</span>
+          <span id="tapeBuyPct" class="green">50%</span>
+          <div class="tape-bar-bg">
+            <div id="tapeBuyFill" class="tape-buy-fill" style="width:50%;"></div>
+          </div>
+          <span id="tapeSellPct" class="red">50%</span>
+          <span id="tapeVel" class="amber">0.0/s</span>
+        </div>
+      </div>
+
+      <div id="chartContainer" class="chart-canvas"></div>
+    </section>
+
+    <!-- PANE 2: MACRO DRIVERS, CORRELATIONS & CFTC COT -->
+    <section class="panel panel-macro" id="panelMacro">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">2</span>
+          <span>MACRO &amp; COT POSITIONING</span>
+        </div>
+        <span id="macroBiasBadge" class="badge badge-neutral">NEUTRAL</span>
+      </div>
+
+      <div class="macro-score-wrap">
+        <div class="macro-score-row">
+          <span class="lbl">GOLD MACRO COMPOSITE SCORE</span>
+          <span id="macroScoreVal" class="score-num">0</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-center-mark"></div>
+          <div id="macroScoreFill" class="score-bar-fill"></div>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ASSET</th>
+            <th class="num">LAST</th>
+            <th class="num">CHG %</th>
+            <th class="num">CORR</th>
+            <th>IMPACT</th>
+          </tr>
+        </thead>
+        <tbody id="macroTableBody"></tbody>
+      </table>
+
+      <!-- CFTC COT GOLD STRIP -->
+      <div class="cot-box" id="cotBox">
+        <div class="cot-row">
+          <span class="amber" style="font-weight:700;font-size:10px;">CFTC COT GOLD (MANAGED MONEY)</span>
+          <span id="cotDate" class="muted" style="font-size:10px;">--</span>
+        </div>
+        <div class="cot-metrics">
+          <span>NET: <strong id="cotNet">--</strong></span>
+          <span>WK CHG: <strong id="cotChg">--</strong></span>
+          <span id="cotBias" class="badge badge-neutral">--</span>
+        </div>
+      </div>
+
+      <div class="divergence-box" id="divergenceBox">
+        <div class="div-hdr">DIVERGENCE MONITOR</div>
+        <div id="divergenceList" class="div-list muted">No active macro divergences detected.</div>
+      </div>
+    </section>
+
+    <!-- PANE 3: MANUAL EXECUTION (MARKET / LIMIT / STOP) & RISK -->
+    <section class="panel panel-ticket" id="panelTicket">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">3</span>
+          <span>XAUUSD EXECUTION</span>
+        </div>
+        <label class="arm-switch" title="Arm live order execution">
+          <input type="checkbox" id="armTradeToggle" />
+          <span class="arm-label" id="armLabel">SAFE LOCK</span>
+        </label>
+      </div>
+
+      <div class="ticket-body">
+        <div class="order-mode-tabs" id="orderModeTabs">
+          <button data-mode="MARKET" class="active">MARKET</button>
+          <button data-mode="LIMIT">LIMIT</button>
+          <button data-mode="STOP">STOP</button>
+        </div>
+
+        <div id="pendingPriceRow" class="field hidden">
+          <label>ENTRY PRICE (CLICK ANY LEVEL IN TAB 6 TO FILL)</label>
+          <input type="number" id="ordEntryPrice" step="0.10" placeholder="e.g. 3640.00" />
+        </div>
+
+        <div class="ticket-grid">
+          <div class="field">
+            <label>LOTS</label>
+            <input type="number" id="ordLots" value="0.05" step="0.01" min="0.01" max="20" />
+          </div>
+          <div class="field">
+            <label>RISK % (AUTO)</label>
+            <div class="input-btn">
+              <input type="number" id="ordRiskPct" value="0.5" step="0.1" min="0.1" max="5" />
+              <button id="btnCalcLots" class="btn-mini" title="Calculate Lot Size from Equity & SL">CALC</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>SL (PTS)</label>
+            <input type="number" id="ordSlPts" value="350" step="50" min="0" />
+          </div>
+          <div class="field">
+            <label>TP (PTS)</label>
+            <input type="number" id="ordTpPts" value="700" step="50" min="0" />
+          </div>
+        </div>
+
+        <div class="rr-strip">
+          <span>RISK: <strong id="estRiskUsd" class="red">$--</strong></span>
+          <span>REWARD: <strong id="estRewardUsd" class="green">$--</strong></span>
+          <span>R:R <strong id="estRR" class="amber">1:2.0</strong></span>
+        </div>
+
+        <div class="exec-btns">
+          <button id="btnSellGold" class="btn-exec btn-sell" disabled>
+            <span class="exec-side" id="btnSellLabel">SELL MARKET</span>
+            <span class="exec-px" id="btnSellPx">----.--</span>
+          </button>
+          <button id="btnBuyGold" class="btn-exec btn-buy" disabled>
+            <span class="exec-side" id="btnBuyLabel">BUY MARKET</span>
+            <span class="exec-px" id="btnBuyPx">----.--</span>
+          </button>
+        </div>
+
+        <div id="orderFeedback" class="order-feedback muted">Unlock SAFE LOCK to enable 1-click execution.</div>
+      </div>
+    </section>
+
+    <!-- PANE 4: PORTFOLIO, EXPOSURE, OPEN POSITIONS & PENDING ORDERS -->
+    <section class="panel panel-positions" id="panelPositions">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">4</span>
+          <span>PORTFOLIO</span>
+          <div class="tab-group" id="posTabs">
+            <button data-ptab="open" class="active">OPEN (<span id="openCount">0</span>)</button>
+            <button data-ptab="pending">PENDING (<span id="pendCount">0</span>)</button>
+          </div>
+        </div>
+        <div class="pos-actions">
+          <button id="btnCloseGold" class="btn-xs btn-warn">CLOSE XAU</button>
+          <button id="btnFlattenAll" class="btn-xs btn-danger">FLATTEN ALL</button>
+        </div>
+      </div>
+
+      <div class="account-strip">
+        <div class="acc-kv"><span class="lbl">BALANCE</span><span id="accBalance">--</span></div>
+        <div class="acc-kv"><span class="lbl">EQUITY</span><span id="accEquity">--</span></div>
+        <div class="acc-kv"><span class="lbl">FLOATING</span><span id="accFloat">--</span></div>
+        <div class="acc-kv"><span class="lbl">DAILY PNL</span><span id="accDaily">--</span></div>
+        <div class="acc-kv"><span class="lbl">MARGIN %</span><span id="accMargin">--</span></div>
+        <div class="acc-kv"><span class="lbl">NET XAU LOTS</span><span id="accNetLots" class="amber">0.00</span></div>
+      </div>
+
+      <div class="table-scroll" id="ptab-open">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>TICKET</th>
+              <th>SYM</th>
+              <th>SIDE</th>
+              <th class="num">LOTS</th>
+              <th class="num">ENTRY</th>
+              <th class="num">CURR</th>
+              <th class="num">SL / TP</th>
+              <th class="num">PNL</th>
+              <th>MANAGE</th>
+            </tr>
+          </thead>
+          <tbody id="positionsBody">
+            <tr><td colspan="9" class="muted center">No open positions</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-scroll hidden" id="ptab-pending">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>TICKET</th>
+              <th>SYM</th>
+              <th>TYPE</th>
+              <th class="num">LOTS</th>
+              <th class="num">ENTRY</th>
+              <th class="num">SL / TP</th>
+              <th>SRC</th>
+              <th>ACT</th>
+            </tr>
+          </thead>
+          <tbody id="pendingBody">
+            <tr><td colspan="8" class="muted center">No pending Limit/Stop orders</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANE 5: BOT FLEET COMMAND CENTER + AUTO RISK GUARDIAN -->
+    <section class="panel panel-bots" id="panelBots">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">5</span>
+          <span>BOTS &amp; RISK GUARDIAN</span>
+          <span id="botCountBadge" class="badge badge-neutral">0/0 LIVE</span>
+        </div>
+        <div class="pos-actions">
+          <button id="btnOpenAddBot" class="btn-xs btn-ok" title="Plug in your own trading bot">+ ADD BOT</button>
+          <button id="btnKillAllBots" class="btn-xs btn-danger">KILL ALL</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>BOT / ENGINE</th>
+              <th>STATUS</th>
+              <th class="num">RAM</th>
+              <th>UPTIME</th>
+              <th>CTRL</th>
+            </tr>
+          </thead>
+          <tbody id="botsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- AUTO RISK GUARDIAN BAR -->
+      <div class="guardian-bar">
+        <div class="guard-row">
+          <span class="amber" style="font-weight:700;font-size:10px;">AUTO GUARDIAN</span>
+          <label class="guard-chk"><input type="checkbox" id="guardNewsLock" /><span>NEWS LOCK</span></label>
+          <label class="guard-chk"><input type="checkbox" id="guardArmed" /><span id="guardArmedLbl" class="muted">OFF</span></label>
+        </div>
+        <div class="guard-inputs">
+          <span>MAX DD% <input type="number" id="guardMaxDd" value="3.0" step="0.5" min="0.5" max="20" /></span>
+          <span>TARGET% <input type="number" id="guardTarget" value="5.0" step="0.5" min="0.5" max="50" /></span>
+          <button id="btnSaveGuard" class="btn-mini">APPLY</button>
+        </div>
+        <div id="guardStatusMsg" class="muted" style="font-size:10px;">Auto-flatten on DD/Target breach or USD news lockout.</div>
+      </div>
+
+      <div id="botLogTail" class="bot-log-tail muted">Monitoring bot logs...</div>
+    </section>
+
+    <!-- PANE 6: MARKET INTELLIGENCE (CALENDAR / NEWS / LEVELS / JOURNAL / ALERTS) -->
+    <section class="panel panel-intel" id="panelIntel">
+      <div class="panel-hdr">
+        <div class="panel-title">
+          <span class="tag-amber">6</span>
+          <span>INTELLIGENCE</span>
+        </div>
+        <div class="tab-group" id="intelTabs">
+          <button data-tab="cal" class="active">CAL</button>
+          <button data-tab="news">NEWS</button>
+          <button data-tab="levels">LEVELS</button>
+          <button data-tab="journal">JOURNAL</button>
+          <button data-tab="alerts">ALERTS</button>
+        </div>
+      </div>
+
+      <div class="tab-content active" id="tab-cal">
+        <div id="nextEventBanner" class="next-event-banner">Checking upcoming USD high-impact releases...</div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>T-MINUS</th>
+                <th>CCY</th>
+                <th>IMP</th>
+                <th>EVENT</th>
+                <th class="num">FCST / PREV</th>
+              </tr>
+            </thead>
+            <tbody id="calendarBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-news">
+        <div id="newsList" class="news-list"></div>
+      </div>
+
+      <div class="tab-content" id="tab-levels">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>LEVEL</th>
+                <th class="num">PRICE</th>
+                <th class="num">DIST ($)</th>
+                <th>ACT</th>
+              </tr>
+            </thead>
+            <tbody id="levelsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-journal">
+        <div class="journal-kpis">
+          <div><span class="lbl">14D NET</span><strong id="jNetPnl">--</strong></div>
+          <div><span class="lbl">WIN RATE</span><strong id="jWinRate">--</strong></div>
+          <div><span class="lbl">PF</span><strong id="jPf">--</strong></div>
+          <div><span class="lbl">MAX DD</span><strong id="jMaxDd" class="red">--</strong></div>
+        </div>
+        <div class="eq-curve-wrap">
+          <svg id="eqCurveSvg" viewBox="0 0 300 46" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="prop-bar-wrap">
+          <div class="prop-item">
+            <span class="lbl">PROP DAILY DD (5%)</span>
+            <div class="prop-track"><div id="propDailyFill" class="prop-fill"></div></div>
+            <span id="propDailyTxt">0.0%</span>
+          </div>
+          <div class="prop-item">
+            <span class="lbl">PROP TARGET (8%)</span>
+            <div class="prop-track"><div id="propTargetFill" class="prop-fill green-bg"></div></div>
+            <span id="propTargetTxt">0.0%</span>
+          </div>
+        </div>
+        <div class="journal-sessions">
+          <span>ASIA: <strong id="jAsia">$0</strong></span>
+          <span>LONDON: <strong id="jLondon">$0</strong></span>
+          <span>NY: <strong id="jNy">$0</strong></span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>SOURCE / MAGIC</th>
+                <th class="num">TRADES</th>
+                <th class="num">WIN%</th>
+                <th class="num">NET PNL</th>
+              </tr>
+            </thead>
+            <tbody id="journalMagicBody">
+              <tr><td colspan="4" class="muted center">No closed trades in last 14 days</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-alerts">
+        <div class="alert-form">
+          <select id="alertCond">
+            <option value="ABOVE">ABOVE &ge;</option>
+            <option value="BELOW">BELOW &le;</option>
+          </select>
+          <input type="number" id="alertPrice" step="0.10" placeholder="Price" />
+          <input type="text" id="alertNote" placeholder="Note (opt)" />
+          <button id="btnAddAlert" class="btn-mini">+ ADD</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>COND</th>
+                <th class="num">PRICE</th>
+                <th>NOTE</th>
+                <th>STATE</th>
+                <th>DEL</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody">
+              <tr><td colspan="5" class="muted center">No active price alerts</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD CUSTOM BOT MODAL -->
+  <div id="addBotModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span>PLUG IN CUSTOM TRADING BOT</span>
+        <button id="closeAddBotBtn" class="btn-xs">ESC</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>BOT NAME *</label>
+          <input type="text" id="newBotName" placeholder="e.g. MY GOLD SCALPER" />
+        </div>
+        <div class="field">
+          <label>STRATEGY / NOTE (OPTIONAL)</label>
+          <input type="text" id="newBotStrategy" placeholder="e.g. XAUUSD M5 Breakout" />
+        </div>
+        <div class="field">
+          <label>SCRIPT OR LAUNCHER PATH (.py / .bat / .exe) *</label>
+          <input type="text" id="newBotPath" placeholder="e.g. C:\Bots\my_gold_bot.py or C:\Bots\START.bat" />
+        </div>
+        <div class="field">
+          <label>PROCESS MATCH KEYWORD (AUTO FROM FILENAME IF BLANK)</label>
+          <input type="text" id="newBotKeyword" placeholder="e.g. my_gold_bot.py" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px;">
+          <button id="btnCancelAddBot" class="btn-xs">CANCEL</button>
+          <button id="btnSaveAddBot" class="btn-xs btn-ok">SAVE &amp; CONNECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="helpModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span>GOLD // TERMINAL v2 COMMAND REFERENCE (&lt;GO&gt;)</span>
+        <button id="closeHelpBtn" class="btn-xs">ESC</button>
+      </div>
+      <div class="modal-body">
+        <p><kbd>/</kbd> or <kbd>Ctrl+K</kbd> — Focus Command Bar</p>
+        <p><kbd>M1</kbd> <kbd>M5</kbd> <kbd>M15</kbd> <kbd>M30</kbd> <kbd>H1</kbd> <kbd>H4</kbd> <kbd>D1</kbd> — Switch Chart Timeframe</p>
+        <p><kbd>EXPAND</kbd> — Toggle Fullscreen XAUUSD Chart</p>
+        <p><kbd>MACRO</kbd> / <kbd>BOTS</kbd> / <kbd>POS</kbd> — Highlight Pane</p>
+        <p><kbd>CAL</kbd> / <kbd>NEWS</kbd> / <kbd>LEVELS</kbd> / <kbd>JOURNAL</kbd> / <kbd>ALERTS</kbd> — Switch Intelligence Tab</p>
+        <p><kbd>REFRESH</kbd> — Force full data sync</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/chart.js"></script>
+  <script src="/js/panels.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

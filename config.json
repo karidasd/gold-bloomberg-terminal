@@ -1,0 +1,44 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8095
+  },
+  "mt5": {
+    "data_source": "PUBLIC",
+    "public_gold_ticker": "GC=F",
+    "gold_symbol_candidates": ["XAUUSD", "XAUUSDm", "XAUUSD.a", "XAUUSD.i", "GOLD", "GOLDm"],
+    "macro_symbol_map": {
+      "DXY": ["DXY", "USDX", "DX-Y.NYB", "USDOLLAR"],
+      "XAGUSD": ["XAGUSD", "XAGUSDm", "SILVER"],
+      "SPX": ["US500", "SPX500", "SP500", "US500.cash"],
+      "VIX": ["VIX", "VOLX"]
+    },
+    "default_magic": 888999,
+    "default_deviation": 30
+  },
+  "risk": {
+    "daily_max_drawdown_pct": 3.0,
+    "max_net_gold_lots": 2.0,
+    "news_lockout_minutes_before": 15,
+    "news_lockout_minutes_after": 10
+  },
+  "rss_feeds": [
+    {
+      "name": "FXStreet Gold",
+      "url": "https://www.fxstreet.com/rss/news"
+    },
+    {
+      "name": "Investing Commodities",
+      "url": "https://www.investing.com/rss/news_11.rss"
+    },
+    {
+      "name": "MarketWatch Markets",
+      "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+    },
+    {
+      "name": "Federal Reserve",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml"
+    }
+  ],
+  "bots": []
+}
