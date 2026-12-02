@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  <a href="https://gold-bloomberg-terminal.onrender.com/">
+    <img src="https://img.shields.io/badge/%F0%9F%9A%80%20LAUNCH%20LIVE%20TERMINAL-gold--bloomberg--terminal.onrender.com-ff9f1c?style=for-the-badge" alt="Launch Live Demo" />
+  </a>
+  &nbsp;
   <a href="https://render.com/deploy?repo=https://github.com/karidasd/gold-bloomberg-terminal">
     <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" />
   </a>
